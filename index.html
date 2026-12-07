@@ -1,294 +1,293 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#05070a" />
-    <title>Motion Lab — Hands-free sports analysis</title>
-    <link rel="stylesheet" href="./styles.css" />
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "./vendor/three/three.module.js",
-          "three/addons/": "./vendor/three/addons/"
-        }
-      }
-    </script>
-    <script>
-      (() => {
-        window.__motionLabReady = false;
-        function revealWarning(id) {
-          const loading = document.getElementById("loading");
-          const app = document.getElementById("app");
-          const warning = document.getElementById(id);
-          loading?.classList.add("hidden");
-          app?.setAttribute("aria-hidden", "false");
-          app?.classList.add("ready");
-          warning?.classList.remove("hidden");
-        }
-        window.__motionLabRevealBootFailure = () => revealWarning("boot-failure-warning");
-        window.addEventListener("DOMContentLoaded", () => {
-          document.querySelectorAll("[data-reload-app]").forEach((button) => button.addEventListener("click", () => location.reload()));
-          if (location.protocol === "file:") {
-            revealWarning("file-protocol-warning");
-            return;
-          }
-          setTimeout(() => {
-            if (!window.__motionLabReady) revealWarning("boot-failure-warning");
-          }, 12000);
-        });
-        window.addEventListener("error", () => {
-          if (location.protocol !== "file:" && !window.__motionLabReady && document.readyState !== "loading") {
-            window.__motionLabRevealBootFailure();
-          }
-        });
-        window.addEventListener("unhandledrejection", () => {
-          if (location.protocol !== "file:" && !window.__motionLabReady && document.readyState !== "loading") {
-            window.__motionLabRevealBootFailure();
-          }
-        });
-      })();
-    </script>
-  </head>
-  <body>
-    <div id="loading" class="loading-screen">
-      <div class="loader-mark"><span></span><span></span><span></span></div>
-      <p>Loading Motion Lab</p>
-    </div>
-
-    <div id="app" class="app-shell" aria-hidden="true">
-      <header class="topbar glass">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div>
-            <strong>MOTION LAB</strong>
-            <span>HANDS-FREE SPORTS INTELLIGENCE · RIG 8</span>
-          </div>
-        </div>
-
-        <nav class="mode-switch" aria-label="Sport mode">
-          <button class="mode-btn active" data-mode="baseball">
-            <span class="mode-dot baseball-dot"></span>Pitch Lab
-          </button>
-          <button class="mode-btn" data-mode="basketball">
-            <span class="mode-dot basketball-dot"></span>Shot Lab
-            <em>DEMO</em>
-          </button>
-        </nav>
-
-        <div class="system-status">
-          <span id="camera-status" class="status-pill offline"><i></i>Camera off</span>
-          <span id="voice-status" class="status-pill offline"><i></i>Voice off</span>
-          <button id="enable-hands-free" class="primary-btn">Enable hands-free</button>
-        </div>
-      </header>
-
-      <main class="workspace">
-        <aside class="left-rail glass">
-          <div class="rail-heading">
-            <span>DATA BROWSER</span>
-            <span id="record-count" class="count-badge">—</span>
-          </div>
-
-          <label class="field-label" for="pitcher-select">Pitcher</label>
-          <select id="pitcher-select" class="dark-select">
-            <option value="Yoshinobu Yamamoto">Yoshinobu Yamamoto</option>
-            <option value="Drew Rasmussen">Drew Rasmussen</option>
-          </select>
-
-          <label class="field-label" for="date-select">Game</label>
-          <select id="date-select" class="dark-select"></select>
-
-          <div class="section-line">
-            <span>PITCH SEQUENCE</span>
-            <span id="sequence-count">0 pitches</span>
-          </div>
-          <div id="pitch-list" class="pitch-list" role="listbox" aria-label="Pitch sequence"></div>
-
-          <div class="data-truth">
-            <div class="truth-icon">i</div>
-            <p><strong>Motion sources</strong><br />Ball data: Statcast. Body: adapted Driveline reference captures. These are not recordings of these MLB players; their individual strides remain unverified.</p>
-          </div>
-        </aside>
-
-        <section class="stage-wrap">
-          <div id="scene" class="scene" aria-label="Interactive three-dimensional sports playback"></div>
-          <div class="stadium-wash" aria-hidden="true"></div>
-
-          <div class="scene-hud top-left">
-            <span id="sport-label" class="eyebrow">PITCH LAB / STATCAST 2025</span>
-            <h1 id="hero-title">Yoshinobu Yamamoto</h1>
-            <p id="hero-subtitle">Loading pitch data…</p>
-          </div>
-
-          <div class="scene-hud top-right">
-            <button id="reset-view" class="icon-btn" aria-label="Reset camera" title="Reset camera">↺</button>
-            <button id="toggle-labels" class="icon-btn active" aria-label="Toggle labels" title="Toggle labels">＋</button>
-          </div>
-
-          <div class="view-presets glass" aria-label="Camera views">
-            <button class="view-btn active" data-view="delivery">Delivery</button>
-            <button class="view-btn" data-view="stride">Stride</button>
-            <button class="view-btn" data-view="player">Player</button>
-            <button class="view-btn" data-view="catcher">Catcher</button>
-            <button class="view-btn" data-view="full">Full flight</button>
-            <button class="view-btn" data-view="stadium">Stadium</button>
-          </div>
-
-          <div class="venue-badge"><span id="venue-name">Dodger Stadium · Los Angeles</span><small id="delivery-profile">Compact gather · sweeping lead leg</small></div>
-
-          <div id="gesture-toast" class="gesture-toast" aria-live="polite">
-            <span class="gesture-glyph">◎</span>
-            <span><strong>Mouse mode</strong><small>Enable camera for hand control</small></span>
-          </div>
-
-          <div id="metric-callout" class="metric-callout hidden">
-            <span id="callout-label">VELOCITY</span>
-            <strong id="callout-value">96.4 MPH</strong>
-          </div>
-
-          <figure class="player-reference glass">
-            <img id="player-photo" alt="Player reference" />
-            <figcaption>
-              <span>PLAYER REFERENCE</span>
-              <strong id="reference-name">Yoshinobu Yamamoto</strong>
-              <small id="reference-note">Photo reference · motion is modeled</small>
-              <a id="photo-credit" href="https://commons.wikimedia.org/" target="_blank" rel="noreferrer">Photo credit</a>
-            </figcaption>
-          </figure>
-
-          <div class="timeline glass">
-            <button id="previous-pitch" class="transport-btn" aria-label="Previous pitch">‹</button>
-            <button id="play-pause" class="play-btn" aria-label="Play pitch">▶</button>
-            <button id="next-pitch" class="transport-btn" aria-label="Next pitch">›</button>
-            <div class="scrubber-wrap">
-              <div class="time-row"><span id="phase-label">SET</span><span id="time-label">0.00 s</span></div>
-              <input id="timeline" type="range" min="0" max="1000" value="0" aria-label="Playback position" />
-              <div class="phase-marks"><span>SET</span><span>LOAD</span><span>RELEASE</span><span>PLATE</span></div>
-            </div>
-            <button id="speed-button" class="speed-btn">1.0×</button>
-          </div>
-          <div class="delivery-stages" aria-label="Delivery checkpoints">
-            <button data-phase="0.28">Gather</button><button data-phase="plant">Foot plant</button>
-            <button data-phase="0.66">Release</button><button data-phase="0.82">Follow-through</button>
-          </div>
-        </section>
-
-        <aside class="right-rail glass">
-          <div class="rail-heading"><span>ANALYSIS</span><span id="data-grade" class="live-badge">LIVE</span></div>
-
-          <div class="metric-hero">
-            <span id="primary-label">RELEASE VELOCITY</span>
-            <strong><span id="primary-value">—</span><small id="primary-unit">MPH</small></strong>
-            <div id="pitch-type" class="pitch-type">—</div>
-          </div>
-
-          <div class="metric-grid">
-            <button class="metric-card" data-focus="release">
-              <span>Release height</span><strong id="release-height">—</strong><small>FEET</small>
-            </button>
-            <button class="metric-card" data-focus="extension">
-              <span>Extension</span><strong id="extension">—</strong><small>FEET</small>
-            </button>
-            <button class="metric-card" data-focus="break">
-              <span>Horizontal break</span><strong id="horizontal-break">—</strong><small>INCHES</small>
-            </button>
-            <button class="metric-card" data-focus="break">
-              <span>Induced vertical</span><strong id="vertical-break">—</strong><small>INCHES</small>
-            </button>
-            <button class="metric-card" data-focus="spin">
-              <span>Spin rate</span><strong id="spin-rate">—</strong><small>RPM</small>
-            </button>
-            <button class="metric-card modeled" data-focus="stride">
-              <span>Scene stride</span><strong id="stride-value">—</strong><small id="stride-note">NOT PLAYER-MEASURED · FT</small>
-            </button>
-          </div>
-
-          <div class="command-panel">
-            <div class="command-heading"><span>VOICE COMMAND</span><span id="listening-wave" class="wave"><i></i><i></i><i></i><i></i></span></div>
-            <button id="voice-button" class="voice-orb" aria-label="Start voice control"><span>◉</span></button>
-            <p id="voice-transcript">Say “Show Yamamoto on April 18”</p>
-            <div class="suggestions">
-              <button data-command="zoom in">“Zoom in”</button>
-              <button data-command="next pitch">“Next pitch”</button>
-              <button data-command="show me Drew Rasmussen's pitch in the third inning that got his fifth strikeout">“Rasmussen, K #5”</button>
-            </div>
-          </div>
-        </aside>
-      </main>
-
-      <section id="camera-dock" class="camera-dock glass hidden collapsed">
-        <div class="camera-head">
-          <span><i class="camera-live-dot"></i>HAND TRACKING</span>
-          <button id="camera-collapse" aria-label="Collapse camera preview">—</button>
-        </div>
-        <div class="camera-frame">
-          <video id="camera-video" playsinline muted></video>
-          <canvas id="hand-overlay"></canvas>
-          <div id="calibration-overlay" class="calibration-overlay">
-            <strong>Show both hands</strong><span>Personal calibration begins automatically</span>
-          </div>
-        </div>
-        <div class="gesture-key">
-          <span><b>✋</b> One hand · in</span>
-          <span><b>✋✋</b> Two hands · out</span>
-          <span><b>⌖</b> Pinch · orbit</span>
-          <span><b>○</b> Circle · reset</span>
-        </div>
-      </section>
-    </div>
-
-    <div id="permission-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="permission-title">
-      <div class="permission-modal glass">
-        <button id="close-modal" class="modal-close" aria-label="Close">×</button>
-        <span class="eyebrow">HANDS-FREE MODE</span>
-        <h2 id="permission-title">Your hands become the controller.</h2>
-        <p>The first click is required by the browser. After that, use gestures and voice without touching the keyboard.</p>
-        <div class="permission-grid">
-          <div><span class="permission-icon">✋</span><strong>Camera</strong><small>Tracks hand landmarks on this device.</small></div>
-          <div><span class="permission-icon">◉</span><strong>Microphone</strong><small>Listens only while voice mode is active.</small></div>
-        </div>
-        <div id="permission-help" class="permission-help hidden" role="status">
-          <strong id="permission-help-title">Chrome cannot access the camera or microphone yet.</strong>
-          <p id="permission-help-message">Allow both devices, then retry.</p>
-          <ol>
-            <li>Click the tune/lock icon beside this page address and allow Camera + Microphone.</li>
-            <li>If Chrome says “denied by system,” open <b>System Settings → Privacy &amp; Security</b> and enable Google Chrome under Camera and Microphone.</li>
-            <li>Quit and reopen Chrome once, launch Motion Lab again, then press retry.</li>
-          </ol>
-        </div>
-        <button id="confirm-permissions" class="primary-btn large">Start camera + voice</button>
-        <button id="camera-only" class="text-btn">Camera only</button>
-        <p class="privacy-note">Video frames are processed in the browser and are not saved by this prototype.</p>
-      </div>
-    </div>
-
-    <div id="error-banner" class="error-banner hidden" role="alert"></div>
-
-    <div id="file-protocol-warning" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-      <div class="permission-modal glass launch-warning">
-        <span class="eyebrow">WRONG LAUNCH METHOD</span>
-        <h2>Don’t open index.html directly.</h2>
-        <p>This tab uses a <code>file://</code> address, so Chrome and Safari block Motion Lab before it can load. Your camera settings are not the problem.</p>
-        <div class="launch-step"><b>1</b><span>Close this tab.</span></div>
-        <div class="launch-step"><b>2</b><span>Double-click <strong>Start Motion Lab.command</strong> in the project folder.</span></div>
-        <div class="launch-step"><b>3</b><span>Approve camera and microphone once in Chrome.</span></div>
-        <a class="primary-btn large launch-link" href="http://127.0.0.1:4173/">Open the running Motion Lab</a>
-        <a class="setup-link" href="./README.md">Read setup instructions</a>
-      </div>
-    </div>
-
-    <div id="boot-failure-warning" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-      <div class="permission-modal glass launch-warning">
-        <span class="eyebrow">STARTUP INTERRUPTED</span>
-        <h2>Motion Lab could not finish loading.</h2>
-        <p>The local server is reachable, but one of the app files failed. The app now keeps its 3D and hand-tracking libraries locally, so a reload normally clears this.</p>
-        <div class="launch-step"><b>1</b><span>Make sure the address starts with <strong>http://127.0.0.1:4173</strong>.</span></div>
-        <div class="launch-step"><b>2</b><span>Press reload below. Do not open <strong>index.html</strong>.</span></div>
-        <button class="primary-btn large launch-link" data-reload-app>Reload Motion Lab</button>
-      </div>
-    </div>
-
-    <script type="module" src="./app.js?v=rig-8"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#10243b" />
+  <meta name="description" content="A practical, independent beginner's guide to sneaker reselling. Learn research, pricing, authentication, safety, and selling through interactive lessons." />
+  <title>RESELL LAB — Sneaker Reselling, Explained | Raptor Sneaks</title>
+  <style>
+    :root {color-scheme:light;--ink:#192c43;--muted:#5f738a;--cream:#edf2f7;--paper:#ffffff;--line:#cbd9e7;--lime:#b9ddfa;--deep:#142941;--orange:#83a5c4;--blue:#9fcbef;--radius:20px;}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--cream);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.6}
+    button,input{font:inherit} button{cursor:pointer}
+    a{color:inherit} a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #3573ae;outline-offset:3px}
+    .wrap{max-width:1190px;margin:auto;padding:0 28px}
+    .top{background:#0c1e32;color:white;position:sticky;top:0;z-index:20;border-bottom:1px solid #34506b}
+    .top-inner{max-width:1300px;margin:auto;padding:13px 28px;display:flex;align-items:center;justify-content:space-between;gap:22px}
+    .brand{display:flex;align-items:center;gap:12px;min-width:max-content;text-decoration:none;cursor:pointer}
+    .brandmark{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--lime);color:var(--ink);font-weight:950;font-size:18px;letter-spacing:-3px;transform:rotate(-7deg)}
+    .brandname{font-size:18px;line-height:1.1;font-weight:1000;letter-spacing:-.9px}.brandsub{font-family:ui-monospace,monospace;font-size:9px;letter-spacing:1.6px;color:#a8c3d9;text-transform:uppercase}
+    .nav{display:flex;align-items:center;gap:3px;flex-wrap:wrap;justify-content:flex-end}
+    .nav button{border:0;background:transparent;color:#b9cede;padding:10px 12px;border-radius:9px;font-size:12px;font-weight:800;letter-spacing:.2px}
+    .nav button:hover,.nav button[aria-current="page"]{color:#192c43;background:var(--lime)}
+    .nav .nav-quiz{border:1px solid #6b89a5;margin-left:6px;color:white}
+    .view[hidden]{display:none!important}.eyebrow{font-size:11px;font-weight:950;letter-spacing:2.3px;text-transform:uppercase;display:flex;align-items:center;gap:12px}
+    .eyebrow:before{content:"";width:26px;height:3px;background:var(--lime);display:inline-block;border-radius:99px}
+    h1,h2,h3,p{margin-top:0}h1,h2,h3{line-height:1.08;letter-spacing:-1.5px}h1{font-size:clamp(47px,7vw,92px);font-weight:950;margin:24px 0}h2{font-size:clamp(32px,4vw,51px);font-weight:950;margin:0 0 15px}h3{font-size:23px;font-weight:900;letter-spacing:-.7px}p{color:var(--muted)}
+    .hero{background:#0c1e32;color:#fff;overflow:hidden;position:relative;padding:65px 0 75px}
+    .hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff07 1px,transparent 1px),linear-gradient(90deg,#ffffff07 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(90deg,transparent,#000)}
+    .hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:10px;align-items:center;position:relative;z-index:1}
+    .hero p{color:#b8d0e4;max-width:560px;font-size:17px;line-height:1.8}.hero h1{max-width:770px}.hero h1 em{font-style:normal;color:var(--lime)}
+    .action-row{display:flex;gap:11px;flex-wrap:wrap;margin:30px 0}
+    .btn{border-radius:11px;min-height:49px;display:inline-flex;align-items:center;justify-content:center;gap:11px;border:1px solid transparent;font-weight:900;font-size:13px;padding:0 21px;transition:transform .15s,background .15s}
+    .btn:hover{transform:translateY(-2px)}.btn-primary{background:var(--lime);color:#192c43}.btn-outline{border-color:#85a8c6;color:white;background:transparent}.btn-dark{background:#192c43;color:white}.btn-muted{background:#eaf4fd;border:1px solid #cbd9e7;color:#192c43}
+    .hero-stats{display:flex;gap:29px;flex-wrap:wrap;margin-top:38px;padding-top:24px;border-top:1px solid #45627e;color:#c0d6e8;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase}.hero-stats b{color:var(--lime);font-size:19px;margin-right:7px}
+    .shoe-box{position:relative;min-height:420px;display:flex;align-items:center;justify-content:center}
+    .orbit{position:absolute;inset:6% 0;border-radius:50%;border:1px dashed #7494b3;transform:rotate(-17deg)}.orbit.two{inset:15% 9%;transform:rotate(24deg)}
+    .shoe-svg{width:110%;max-width:580px;position:relative;transform:rotate(-13deg);filter:drop-shadow(25px 35px 20px #0009)}
+    .float-tag{position:absolute;z-index:2;padding:8px 13px;color:#192c43;background:var(--lime);font-family:ui-monospace,monospace;font-weight:900;font-size:11px;border:2px solid #192c43;box-shadow:5px 5px 0 #142941;transform:rotate(8deg);top:12%;right:2%}.float-tag.bottom{background:var(--blue);top:auto;right:auto;left:4%;bottom:11%;transform:rotate(-8deg)}
+    .strip{background:var(--lime);padding:14px 0;font-family:ui-monospace,monospace;font-size:12px;font-weight:1000;letter-spacing:1px;overflow:hidden}.strip-inner{display:flex;justify-content:space-between;gap:20px;white-space:nowrap}
+    .section{padding:80px 0}.section.alt{background:var(--paper)}.section.dark{background:#142941;color:white}.section.dark p{color:#b5cadd}
+    .section-heading{display:flex;justify-content:space-between;gap:24px;align-items:end;margin-bottom:32px}.section-heading p{max-width:440px;margin:0}
+    .kicker{font-size:11px;font-family:ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase;color:#6e869c;font-weight:800;margin-bottom:13px}
+    .cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+    .concept-card{background:var(--paper);border:1px solid #d0deeb;border-radius:19px;padding:24px;position:relative;overflow:hidden;min-height:227px}
+    .concept-card .num{display:inline-flex;font-family:ui-monospace,monospace;font-size:11px;font-weight:950;background:#e1effa;padding:5px 10px;border-radius:5px;margin-bottom:23px}.concept-card h3{margin-bottom:10px}.concept-card p{font-size:14px;margin:0}
+    .tile-arrow{display:inline-flex;font-size:22px;margin-top:16px}
+    .lesson-tile{border:1px solid #d3e1ed;border-radius:17px;background:white;text-align:left;padding:21px;min-height:210px;transition:transform .18s,box-shadow .18s;display:flex;flex-direction:column;align-items:flex-start}
+    .lesson-tile:hover{transform:translateY(-4px);box-shadow:0 10px 0 #d3e0ec}.lesson-tile .num{font-family:ui-monospace,monospace;font-size:11px;letter-spacing:1.8px;font-weight:900;color:#5f7892}
+    .lesson-tile h3{font-size:21px;margin:22px 0 8px}.lesson-tile p{font-size:13px;line-height:1.6;margin:0}.lesson-tile .step{font-weight:900;color:#315c84;font-size:12px;margin-top:auto;padding-top:19px}
+    .lesson-detail{margin-top:22px;border-radius:18px;background:#fff;border:1px solid var(--line);padding:32px;scroll-margin-top:94px}
+    .lesson-detail[hidden]{display:none}.lesson-detail-header{display:flex;align-items:start;gap:20px;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:25px}.lesson-detail-header .kicker{margin-bottom:9px}.lesson-detail-header h2{font-size:33px;margin:0}.icon-close{border:1px solid var(--line);background:#f4f8fc;border-radius:10px;font-size:18px;width:39px;height:39px}
+    .lesson-content{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:35px;align-items:start}.lesson-copy h3{font-size:19px;letter-spacing:-.4px;margin:26px 0 10px}.lesson-copy h3:first-child{margin-top:0}.lesson-copy p,.lesson-copy li{font-size:15px;line-height:1.8}.lesson-copy ul,.lesson-copy ol{padding-left:21px;color:var(--muted)}.lesson-copy li{margin-bottom:9px}
+    .sidebar-note{background:#eaf4fd;border-radius:14px;padding:23px;border:1px solid #c7dced;position:sticky;top:90px}.sidebar-note h3{font-size:19px}.sidebar-note p{font-size:14px;line-height:1.7}.sidebar-note .label{font-family:ui-monospace,monospace;color:#326a9e;letter-spacing:1px;text-transform:uppercase;font-weight:900;font-size:10px}
+    .mini-example{display:flex;gap:12px;padding:16px 19px;background:#f4f8fd;border:1px solid #dfebf6;border-radius:12px;margin:14px 0}.mini-example .symbol{font-weight:900;font-size:21px;color:#3b78b0;line-height:1}.mini-example p{margin:0;font-size:14px}
+    .tag{display:inline-block;padding:5px 9px;background:#e4f0fa;color:#2a5e8d;border-radius:5px;font-size:10px;font-weight:950;text-transform:uppercase;letter-spacing:1px}
+    .chart-line{display:flex;align-items:center;gap:14px;margin:9px 0}.chart-line span{width:102px;font-weight:800;font-size:12px}.chart-track{background:#dfebf6;border-radius:4px;height:17px;flex:1;overflow:hidden}.chart-fill{height:100%;background:#679ac6}.chart-line strong{width:55px;text-align:right;font-size:12px}.chart-caption{font-size:11px;color:#667e94}
+    .pagehead{padding:66px 0 42px;background:#0c1e32;color:white}.pagehead p{color:#bacfe2;max-width:680px;font-size:17px;margin:0}.pagehead h1{font-size:clamp(43px,6vw,70px);margin:17px 0 15px}.pagehead h1 em{font-style:normal;color:var(--lime)}
+    .lab-grid{display:grid;grid-template-columns:1fr .87fr;gap:24px;align-items:start}.panel{background:white;border:1px solid var(--line);border-radius:19px;padding:28px}.panel h3{margin-bottom:10px}.panel p{font-size:14px}.field-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}.field label{font-size:12px;font-weight:850;display:block;margin:0 0 7px}.field input{border-radius:9px;padding:12px 14px;border:1px solid #c7d7e5;background:#f7fbff;color:var(--ink);width:100%;font-size:16px}.field small{display:block;color:#657e95;font-size:11px;margin-top:5px}
+    .result{background:#142941;color:white;border-radius:19px;padding:29px;position:sticky;top:94px}.result p{color:#aec9df}.result .total-label{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#c0d4e5;font-weight:900}.bigmoney{font-size:clamp(48px,5vw,72px);line-height:1.1;letter-spacing:-3px;font-weight:950;color:var(--lime);margin:11px 0 21px}.bigmoney.negative{color:#a8c8e2}
+    .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}.metric{padding:14px;border-radius:10px;background:#274663}.metric span{font-size:10px;color:#b8d1e5;text-transform:uppercase;letter-spacing:1px;font-weight:900}.metric strong{display:block;font-size:23px;letter-spacing:-1px;margin-top:3px}.breakdown{margin-top:26px;border-top:1px solid #3d5b78;padding-top:18px}.breakdown .row-value{display:flex;justify-content:space-between;gap:10px;margin:8px 0;font-size:13px;color:#c9ddea}.breakdown strong{color:white}.bar{display:flex;gap:2px;height:16px;overflow:hidden;border-radius:99px;margin-top:17px;background:#617f9b}.bar span{height:100%;min-width:0;transition:width .2s}.bar .cost{background:#dfedfc}.bar .fee{background:#b6c7d9}.bar .profit{background:#b9ddfa}.bar .loss{background:#9eafc2}.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:9px;font-size:11px;color:#c3d7e9}.legend i{width:9px;height:9px;display:inline-block;border-radius:50%;margin-right:4px}.error{display:none;padding:10px 12px;background:#e8edf3;color:#425366;border-radius:8px;font-size:13px;margin-bottom:14px}.error.show{display:block}
+    .exercise{margin-top:27px;padding:25px;border-radius:17px;background:#eef5fb;border:1px solid #d9e7f3}.exercise h3{font-size:20px}.exercise-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.exercise .btn{margin-top:17px}.answer{margin-top:14px;background:white;border-left:4px solid #6b9bc5;padding:14px 16px;border-radius:4px;font-size:13px;color:#2b4864;display:none}.answer.show{display:block}
+    .safety-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.safety-card{border:1px solid var(--line);background:#fff;border-radius:17px;padding:23px}.safety-card .glyph{font-size:28px;margin-bottom:17px}.safety-card h3{font-size:19px}.safety-card p{font-size:13px;line-height:1.7}.safety-card.alert{background:#f3f6f9;border-color:#dce4ed}
+    .checklist{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.check-item{display:flex;align-items:flex-start;gap:11px;padding:15px;background:#fff;border:1px solid #d4e2ef;border-radius:11px;font-size:13px;color:#2a4a68;cursor:pointer}.check-item input{margin-top:3px;width:17px;height:17px;accent-color:#4b85ba;flex-shrink:0}.check-item.done{background:#e9f3fd;color:#476c91}.check-info{display:flex;align-items:center;gap:10px;margin:18px 0 23px;font-family:ui-monospace,monospace;font-size:12px;font-weight:800}.meter{height:9px;background:#d4e1ed;border-radius:99px;flex:1;overflow:hidden}.meter>span{display:block;background:#6799c6;height:100%;width:0;transition:width .2s}
+    .scam{background:#132d47;color:#fff;border-radius:18px;padding:30px}.scam p{color:#b9cfe3}.scam .quote{font-size:21px;font-weight:850;color:#eef5fb;line-height:1.5;border-left:4px solid var(--lime);padding-left:20px;margin:22px 0}.option{display:block;width:100%;text-align:left;padding:13px 15px;background:#f8fbfd;border:1px solid #dce8f3;border-radius:10px;margin:9px 0;font-size:13px;font-weight:750;color:#192c43}.option:hover{border-color:#6e9ec9}.option.correct{background:#dfedfb;border-color:#75a4ce}.option.wrong{background:#edf1f6;border-color:#a2b1c2}.option:disabled{cursor:default}.feedback{margin-top:15px;padding:15px;border-radius:10px;background:#294666;color:#fff;font-size:13px;display:none}.feedback.show{display:block}
+    .quiz-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:24px}.quiz-card{background:#fff;border:1px solid var(--line);padding:29px;border-radius:19px}.quiz-count{font-size:11px;letter-spacing:1.4px;font-family:ui-monospace,monospace;text-transform:uppercase;font-weight:950;color:#557696}.question{font-size:23px;font-weight:900;line-height:1.35;letter-spacing:-.7px;margin:17px 0 24px}.quiz-options{display:grid;gap:10px}.quiz-options button{width:100%;text-align:left;display:flex;gap:16px;align-items:center;padding:15px;border:1px solid #cbd9e7;background:#f7fbff;color:#10243b;-webkit-text-fill-color:#10243b;border-radius:11px;font-size:14px;font-weight:750}.quiz-options button:hover:not(:disabled){border-color:#6a99c5;background:#f1f7fd}.quiz-options button.selected-right{background:#e2effb;border:2px solid #3573ae}.quiz-options button.selected-wrong{background:#e9eef4;border:2px solid #8395a8}.quiz-options button:disabled{color:#10243b;-webkit-text-fill-color:#10243b;cursor:default}.quiz-options .letter{width:29px;height:29px;display:grid;place-items:center;flex-shrink:0;border-radius:8px;background:#e1ecf7;color:#10243b;-webkit-text-fill-color:#10243b;font-size:12px;font-weight:950}.quiz-explain{padding:18px;border-radius:11px;background:#eaf4fd;margin:17px 0;font-size:13px;color:#315674;display:none}.quiz-explain.show{display:block}.quiz-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px}.quiz-side{background:#1a2f47;color:white;padding:25px;border-radius:18px;align-self:start}.quiz-side p{color:#b9cee1;font-size:13px}.quiz-side h3{margin-bottom:10px}.quiz-dots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:19px}.quiz-dot{height:18px;border-radius:4px;background:#56728f}.quiz-dot.current{background:#b9ddfa}.quiz-dot.right{background:#6798c4}.quiz-dot.wrong{background:#849aad}.quiz-finish{text-align:center;padding:24px 0}.quiz-finish .score{font-size:78px;font-weight:950;color:#3573ae;letter-spacing:-5px;line-height:1.1;margin:15px 0}.quiz-finish p{max-width:400px;margin:0 auto 23px}
+    .glossary{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.term{padding:21px;border:1px solid var(--line);border-radius:12px;background:white}.term h3{font-size:16px;letter-spacing:0;margin-bottom:8px}.term p{font-size:13px;margin:0}.search{padding:14px 16px;width:100%;border:1px solid #cbd9e7;border-radius:12px;font-size:15px;background:#fff}.resources{background:#eaf4fd;border:1px solid #d0dfec;border-radius:18px;padding:26px}.resources a{color:#2d6597;text-underline-offset:3px}.resources p{font-size:13px}.resources ul{margin:0;padding-left:20px;color:#476480}.resources li{margin:9px 0;font-size:14px}
+    .footer{background:#0c1e32;color:white;padding:47px 0}.footer p{color:#aebfd1;font-size:12px;max-width:690px}.footer-content{display:flex;justify-content:space-between;gap:25px;align-items:start}.footer-brand{font-size:26px;font-weight:950;letter-spacing:-1.7px}.footer small{color:#869bad;font-family:ui-monospace,monospace;font-size:10px}
+    .toast{position:fixed;bottom:18px;right:20px;z-index:40;border-radius:10px;background:#1e466a;color:white;padding:12px 17px;font-size:13px;box-shadow:0 8px 28px #0003;display:none}.toast.show{display:block}
+    @media(max-width:990px){.hero-grid{grid-template-columns:1fr}.hero{padding:55px 0}.shoe-box{max-width:630px;margin:auto;width:100%;min-height:300px}.shoe-svg{max-width:470px}.hero h1{max-width:760px}.cards4{grid-template-columns:repeat(2,1fr)}.lesson-content{grid-template-columns:1fr}.sidebar-note{position:static}.lab-grid{grid-template-columns:1fr}.result{position:static}.quiz-layout{grid-template-columns:1fr}.quiz-side{order:-1}.safety-grid,.glossary{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:650px){.wrap{padding:0 18px}.top-inner{padding:11px 14px;display:block}.brand{justify-content:center;margin-bottom:11px}.nav{justify-content:center;gap:3px}.nav button{padding:8px 10px;font-size:11px}.nav .nav-quiz{margin-left:0}.hero{padding:45px 0 50px}.hero h1{font-size:51px;line-height:1.0;letter-spacing:-2.6px}.hero p{font-size:15px}.shoe-box{min-height:240px}.float-tag{font-size:9px}.hero-stats{gap:15px;font-size:10px}.hero-stats b{display:block}.section{padding:54px 0}.section-heading{display:block}.section-heading p{margin-top:10px}.cards3,.cards4,.safety-grid,.glossary,.checklist,.exercise-grid{grid-template-columns:1fr}.concept-card{min-height:0}.lesson-tile{min-height:0}.lesson-detail{padding:20px}.lesson-detail-header h2{font-size:27px}.field-grid{grid-template-columns:1fr}.pagehead{padding:45px 0 35px}.panel,.result,.quiz-card{padding:22px}.quiz-actions{flex-wrap:wrap}.footer-content{display:block}.strip-inner{gap:30px;justify-content:flex-start}.lesson-content{gap:15px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
+    @media print{.top,.footer,.nav,.btn,.strip,.float-tag,.toast{display:none!important}.view[hidden]{display:none!important}.lesson-detail[hidden]{display:block!important}.section,.pagehead{padding:15px 0}.pagehead{background:none;color:#111}.pagehead p{color:#444}.lesson-tile{break-inside:avoid}.lesson-detail,.panel,.concept-card{break-inside:avoid}}
+  
+    /* Blue edition contrast safeguards */
+    .quiz-options button, .quiz-options button:disabled { color:#192c43 !important; -webkit-text-fill-color:#192c43 !important; background-color:#f7fbff; }
+    .quiz-options button.selected-right, .quiz-options button.selected-right:disabled { background-color:#dceffc; border-color:#3573ae; }
+    .quiz-options button.selected-wrong, .quiz-options button.selected-wrong:disabled { background-color:#edf1f6; border-color:#71869b; }
+    .quiz-options .letter { color:#192c43 !important; -webkit-text-fill-color:#192c43 !important; background:#dbe9f6; }
+    .btn-primary, .brandmark, .float-tag, .nav button[aria-current="page"] { color:#142941; }
+    input { color:#192c43; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a href="#home" class="brand" data-go="home" aria-label="Resell Lab home"><div class="brandmark">R/</div><div><div class="brandname">RESELL LAB.</div><div class="brandsub">by Raptor Sneaks · Beginner Education</div></div></a>
+    <nav class="nav" aria-label="Main navigation">
+      <button data-go="home" aria-current="page">HOME</button><button data-go="learn">THE GUIDE</button><button data-go="calculator">PROFIT LAB</button><button data-go="safety">STAY SAFE</button><button data-go="glossary">GLOSSARY</button><button class="nav-quiz" data-go="quiz">TAKE THE QUIZ ↗</button>
+    </nav>
+  </div>
+</header>
+<main>
+<section class="view" data-view="home" id="home">
+  <div class="hero"><div class="wrap hero-grid"><div><div class="eyebrow" style="color:var(--lime)">The beginner's sneaker playbook</div><h1>DON'T CHASE HYPE.<br><em>LEARN THE GAME.</em></h1><p>Buying sneakers to resell sounds simple. Making smart decisions isn't. Learn how prices actually work, what fees eat your profit, how to spot red flags, and how to sell responsibly.</p><div class="action-row"><button class="btn btn-primary" data-go="learn">START THE FREE GUIDE <span>↗</span></button><button class="btn btn-outline" data-go="calculator">TRY THE PROFIT LAB <span>↗</span></button></div><div class="hero-stats"><span><b>04</b> Real lessons</span><span><b>01</b> Profit calculator</span><span><b>08</b> Quiz questions</span></div></div>
+  <div class="shoe-box" aria-label="Graphic of a sneaker"><div class="orbit"></div><div class="orbit two"></div><span class="float-tag">HYPE ≠ PROFIT</span><span class="float-tag bottom">DO THE MATH FIRST.</span>
+  <svg class="shoe-svg" viewBox="0 0 650 360" role="img" aria-label="Illustrated black and green sneaker">
+    <defs><linearGradient id="mid" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#b9ddfa"/><stop offset="1" stop-color="#5a94c7"/></linearGradient><linearGradient id="blk" x1="0" x2="1"><stop offset="0" stop-color="#314f6e"/><stop offset="1" stop-color="#182d43"/></linearGradient></defs>
+    <path d="M77 257 Q99 232 161 220 L216 175 L273 106 L351 127 L396 183 Q464 196 526 223 Q554 225 574 243 L597 277 Q578 314 521 317 L135 312 Q68 305 54 288Z" fill="#0e2338" stroke="#e5f3fc" stroke-width="7"/>
+    <path d="M83 250 Q141 245 188 215 L235 180 L279 113 L334 130 L386 192 Q439 201 529 234 L563 258 L560 272 L96 272Z" fill="url(#blk)" stroke="#97bede" stroke-width="5"/>
+    <path d="M235 183 L277 122 L325 141 L383 199 L306 231 L191 226Z" fill="#8cc3ec" stroke="#0e2338" stroke-width="4"/>
+    <path d="M282 136 L320 144 L370 200 L304 219 L245 192Z" fill="#162d44"/>
+    <path d="M118 242 Q153 231 193 214 L208 239 Q161 256 110 259Z" fill="url(#mid)"/>
+    <path d="M355 193 Q410 203 477 220 Q436 225 401 240 L335 239 Q374 226 417 218Z" fill="url(#mid)" stroke="#142941" stroke-width="4"/>
+    <path d="M483 232 Q548 242 562 258 L553 270 L459 268Z" fill="#aed6f5"/>
+    <path d="M71 278 L582 277 Q570 298 521 299 L127 299 Q82 298 71 278Z" fill="#eef6fb" stroke="#122a40" stroke-width="3"/>
+    <path d="M84 306 Q317 316 520 309" fill="none" stroke="#6788a6" stroke-width="6" stroke-linecap="round"/>
+    <g stroke="#eaf4fd" stroke-width="7" stroke-linecap="round"><path d="M263 154 L332 184"/><path d="M248 170 L319 198"/><path d="M237 187 L308 211"/><path d="M268 137 L334 168"/></g>
+    <path d="M210 214 Q244 218 284 236" stroke="#c2e2fa" fill="none" stroke-width="6"/>
+    <circle cx="137" cy="263" r="7" fill="#213b55"/><circle cx="490" cy="271" r="7" fill="#213b55"/>
+  </svg></div></div></div>
+  <div class="strip"><div class="wrap strip-inner"><span>RESEARCH THE MARKET</span><span>✳</span><span>CALCULATE REAL PROFIT</span><span>✳</span><span>VERIFY BEFORE BUYING</span><span>✳</span><span>BUILD TRUST</span></div></div>
+  <div class="section"><div class="wrap"><div class="section-heading"><div><div class="kicker">THE BIG IDEA</div><h2>RESALE IS MORE THAN<br>A PRICE TAG.</h2></div><p>Most beginners focus on buying low and selling high. That leaves out the parts where people lose money: bad research, fees, questionable pairs, and scams.</p></div><div class="cards3"><article class="concept-card"><span class="num">01 / RESEARCH</span><h3>Know the market.</h3><p>Learn why one sneaker moves and another sits, and how to use real sold prices instead of random listings.</p><span class="tile-arrow">↗</span></article><article class="concept-card"><span class="num">02 / MATH</span><h3>Know your numbers.</h3><p>Count the price you paid, selling fees, shipping, taxes, and supplies before calling anything profit.</p><span class="tile-arrow">↗</span></article><article class="concept-card"><span class="num">03 / TRUST</span><h3>Protect your money.</h3><p>Learn authentication basics, common scams, and safer practices for buyers and sellers.</p><span class="tile-arrow">↗</span></article></div></div></div>
+  <div class="section alt"><div class="wrap"><div class="section-heading"><div><div class="kicker">YOUR LEARNING PATH</div><h2>FOUR LESSONS.<br>THE REAL BASICS.</h2></div><button class="btn btn-dark" data-go="learn">EXPLORE ALL LESSONS ↗</button></div><div class="cards4" id="home-lesson-tiles"></div></div></div>
+  <div class="section dark"><div class="wrap" style="text-align:center"><div class="eyebrow" style="color:var(--lime);justify-content:center">Put it to the test</div><h2 style="margin-top:18px">WOULD YOU ACTUALLY<br>MAKE MONEY?</h2><p style="max-width:560px;margin:0 auto 25px">The price you sell for is not the amount you keep. Try a real fee breakdown with our interactive calculator.</p><button class="btn btn-primary" data-go="calculator">CALCULATE A FLIP ↗</button></div></div>
+</section>
+<section class="view" data-view="learn" id="learn" hidden>
+  <div class="pagehead"><div class="wrap"><div class="eyebrow" style="color:var(--lime)">Start here</div><h1>THE <em>GUIDE.</em></h1><p>Four straight-to-the-point lessons. Go in order if you're new, or jump into the topic you need.</p></div></div>
+  <div class="section"><div class="wrap"><div class="cards4" id="lesson-tiles"></div><div id="lesson-details"></div></div></div>
+</section>
+<section class="view" data-view="calculator" id="calculator" hidden>
+  <div class="pagehead"><div class="wrap"><div class="eyebrow" style="color:var(--lime)">Interactive tool / 01</div><h1>THE <em>PROFIT LAB.</em></h1><p>Before you buy a sneaker to flip, figure out how much you'd actually keep. These are estimates; check the exact fees for your platform and sale.</p></div></div>
+  <div class="section"><div class="wrap"><div class="lab-grid"><div><div class="panel"><div class="tag">Live calculator</div><h3 style="margin:16px 0 8px">Run the numbers.</h3><p>Edit the numbers below. The calculator updates instantly as you type.</p><div class="field-grid" id="calc-fields">
+    <div class="field"><label for="buy">Purchase price ($)</label><input id="buy" type="number" min="0" step="0.01" value="150" inputmode="decimal"><small>What you pay for the pair</small></div>
+    <div class="field"><label for="sell">Expected sale price ($)</label><input id="sell" type="number" min="0" step="0.01" value="240" inputmode="decimal"><small>Price before fees</small></div>
+    <div class="field"><label for="tax">Sales tax paid when buying ($)</label><input id="tax" type="number" min="0" step="0.01" value="10" inputmode="decimal"><small>Include only what you actually pay</small></div>
+    <div class="field"><label for="fee">Platform selling fee (%)</label><input id="fee" type="number" min="0" max="100" step="0.1" value="12" inputmode="decimal"><small>Example rate, not a live fee quote</small></div>
+    <div class="field"><label for="processing">Payment processing fee (%)</label><input id="processing" type="number" min="0" max="100" step="0.1" value="3" inputmode="decimal"><small>Enter 0 if already included above</small></div>
+    <div class="field"><label for="ship">Your shipping cost ($)</label><input id="ship" type="number" min="0" step="0.01" value="12" inputmode="decimal"><small>Set to 0 if someone else pays it</small></div>
+    <div class="field"><label for="supply">Packaging and supplies ($)</label><input id="supply" type="number" min="0" step="0.01" value="3" inputmode="decimal"><small>Box, tape, packing material</small></div>
+    <div class="field"><label for="extra">Other costs ($)</label><input id="extra" type="number" min="0" step="0.01" value="0" inputmode="decimal"><small>Travel, authentication, etc.</small></div>
+    <div class="field"><label for="desired">Your target profit ($)</label><input id="desired" type="number" min="0" step="1" value="30" inputmode="decimal"><small>Used to find the required sale price</small></div>
+  </div><div style="margin-top:21px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-muted" id="reset-calc">RESET EXAMPLE ↺</button><button class="btn btn-dark" id="share-calc">COPY MY BREAKDOWN ↗</button></div></div>
+  <div class="exercise"><div class="kicker">Pricing exercise</div><h3>Would you trust the asking price?</h3><p>Imagine a pair has sold recently for <strong>$178, $183, $186, $192, and $205</strong>. Someone has one listed for <strong>$280</strong>. Which number is the better starting point for estimating demand?</p><div class="exercise-grid"><button class="option" id="comp-ask">The $280 asking price</button><button class="option" id="comp-sold">The $186 median sold price</button></div><div class="answer" id="comp-answer" role="status"></div></div>
+  </div><aside class="result"><div class="total-label">Estimated net profit</div><div class="bigmoney" id="profit-out">$29.00</div><div class="error" id="calc-error" role="alert"></div><div class="metrics"><div class="metric"><span>Break-even sale price</span><strong id="break-out">$0.00</strong></div><div class="metric"><span>Return on cash spent</span><strong id="roi-out">0.0%</strong></div><div class="metric"><span>Profit margin</span><strong id="margin-out">0.0%</strong></div><div class="metric"><span>Sale price for target</span><strong id="target-out">$0.00</strong></div></div><div class="breakdown"><div class="row-value"><span>Expected money in</span><strong id="sale-out"></strong></div><div class="row-value"><span>Purchase + all fixed costs</span><strong id="cost-out"></strong></div><div class="row-value"><span>Percentage-based fees</span><strong id="fees-out"></strong></div><div class="row-value"><span>Money left over</span><strong id="net-out"></strong></div><div class="bar" aria-label="Estimated sale price breakdown"><span class="cost" id="bar-cost"></span><span class="fee" id="bar-fee"></span><span class="profit" id="bar-profit"></span></div><div class="legend"><span><i style="background:#dfedfc"></i>Costs</span><span><i style="background:#b6c7d9"></i>Fees</span><span><i style="background:#b9ddfa"></i>Profit</span></div><p style="font-size:11px;margin-top:17px">*This assumes one completed sale with no refund, loss, or extra charge. Negative profit means the example loses money. Rules and rates differ by marketplace, location, and seller account.</p></div></aside></div></div></div>
+</section>
+<section class="view" data-view="safety" id="safety" hidden>
+  <div class="pagehead"><div class="wrap"><div class="eyebrow" style="color:var(--lime)">Interactive tool / 02</div><h1>DON'T GET <em>PLAYED.</em></h1><p>Authenticity matters, but so do payment methods, account security, and clear communication. Use these checks before you make a deal.</p></div></div>
+  <div class="section"><div class="wrap"><div class="section-heading"><div><div class="kicker">COMMON RED FLAGS</div><h2>THREE WAYS DEALS<br>GO WRONG.</h2></div><p>No single sign proves a sneaker is fake or a person is a scammer. Look at the full situation, and use independent verification.</p></div><div class="safety-grid"><article class="safety-card alert"><div class="glyph">↗</div><h3>“Pay me off-app.”</h3><p>A seller wants to move to an unprotected payment method because it's “faster” or “avoids fees.” You may lose buyer protections.</p><span class="tag">High risk</span></article><article class="safety-card"><div class="glyph">⌕</div><h3>Photos that prove nothing.</h3><p>Only stock photos, no size tag, no outsole, no clear condition shots, or images that don't match the listing.</p><span class="tag">Ask for details</span></article><article class="safety-card"><div class="glyph">!</div><h3>A price far below market.</h3><p>Cheap pairs exist, but an unusual discount plus pressure to act immediately is a reason to slow down—not rush in.</p><span class="tag">Verify first</span></article></div></div></div>
+  <div class="section alt"><div class="wrap"><div class="section-heading"><div><div class="kicker">SAVE YOURSELF A HEADACHE</div><h2>THE PRE-DEAL CHECKLIST.</h2></div><p>Tick each step you complete. This list helps reduce risk but cannot guarantee a safe or authentic purchase.</p></div><div class="checklist" id="checklist"></div><div class="check-info"><span id="check-count">0 / 8 reviewed</span><div class="meter" aria-label="Checklist completion"><span id="check-meter"></span></div><button class="btn btn-muted" id="clear-check" style="min-height:33px;padding:0 10px;font-size:10px">CLEAR</button></div></div></div>
+  <div class="section"><div class="wrap"><div class="scam"><div class="kicker" style="color:var(--lime)">REAL-WORLD DECISION</div><h2 style="font-size:34px">WHAT WOULD YOU DO?</h2><p>A seller messages you about a popular sneaker listed below other recent sold prices.</p><div class="quote">“Bro I can do $80 cheaper if you send it as friends and family. Only got 5 minutes before someone else buys.”</div><div class="exercise-grid"><button class="option scam-choice" data-answer="bad">Pay quickly so you don't lose the deal</button><button class="option scam-choice" data-answer="good">Keep payment protected or walk away</button></div><div class="feedback" id="scam-feedback" role="status"></div></div></div></div>
+</section>
+<section class="view" data-view="glossary" id="glossary" hidden>
+  <div class="pagehead"><div class="wrap"><div class="eyebrow" style="color:var(--lime)">Keep it simple</div><h1>THE <em>GLOSSARY.</em></h1><p>Common sneaker and reselling terms, translated into regular English.</p></div></div>
+  <div class="section"><div class="wrap"><div style="max-width:520px;margin-bottom:23px"><label for="term-search" style="display:block;font-weight:800;font-size:13px;margin-bottom:8px">Search a term</label><input class="search" id="term-search" placeholder="Try: deadstock, comps, ROI, SKU..." type="search"></div><div class="glossary" id="glossary-grid"></div><p id="no-terms" hidden>No matching terms. Try another search.</p><div class="resources" style="margin-top:34px"><h3>Where to do your own research</h3><p>These links are starting points, not endorsements or guarantees. Always check current fees, terms, and consumer protections.</p><ul><li><a href="https://www.ebay.com/" target="_blank" rel="noopener noreferrer">eBay</a> — look up completed/sold listings and compare like-for-like pairs.</li><li><a href="https://stockx.com/" target="_blank" rel="noopener noreferrer">StockX</a> — compare market information and read platform policies.</li><li><a href="https://www.goat.com/" target="_blank" rel="noopener noreferrer">GOAT</a> — review pairs, condition categories, and marketplace rules.</li><li><a href="https://consumer.ftc.gov/" target="_blank" rel="noopener noreferrer">FTC Consumer Advice</a> — general scam and online-shopping guidance.</li></ul></div></div></div>
+</section>
+<section class="view" data-view="quiz" id="quiz" hidden>
+  <div class="pagehead"><div class="wrap"><div class="eyebrow" style="color:var(--lime)">Final check</div><h1>KNOW YOUR <em>STUFF?</em></h1><p>Eight quick questions about market research, profits, authentication, and safe buying. You'll see an explanation after every answer.</p></div></div>
+  <div class="section"><div class="wrap"><div class="quiz-layout"><div class="quiz-card" id="quiz-card"></div><aside class="quiz-side"><div class="kicker" style="color:var(--lime)">YOUR QUIZ</div><h3>Think like a reseller.</h3><p>Use what you learned instead of guessing. Finish all 8 questions to see your score.</p><div class="quiz-dots" id="quiz-dots"></div><p id="quiz-side-score" style="margin-top:21px">0 of 8 answered</p></aside></div></div></div>
+</section>
+</main>
+<footer class="footer"><div class="wrap footer-content"><div><div class="footer-brand">RESELL LAB<span style="color:var(--lime)">.</span></div><p>A free sneaker-reselling education project by Raptor Sneaks. Built to teach beginners to research, think critically, calculate costs, and avoid unnecessary risks—not to promise easy money.</p><small>INDEPENDENT EDUCATIONAL CONTENT · NO AFFILIATION WITH SNEAKER BRANDS OR MARKETPLACES</small></div><div><button class="btn btn-primary" data-go="learn">BACK TO THE GUIDE ↑</button></div></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  'use strict';
+  const lessons = [
+    {no:'01', title:'How the market works', short:'Understand retail, resale, supply, demand, and why hype changes.', main:`
+      <h3>Retail price vs. resale price</h3><p><strong>Retail price</strong> is what the store originally charges. <strong>Resale price</strong> is what someone later pays another seller. Some limited or popular sneakers sell above retail. Others sell at retail or below. Not every release is profitable.</p>
+      <h3>Why prices go up and down</h3><p>Price depends on how many pairs are available, how many people want them, the size, the condition, and what buyers are actually willing to spend. A famous collaboration can create interest, but prices can drop when pairs restock or demand cools off.</p>
+      <div class="mini-example"><div class="symbol">↗</div><p><strong>Example:</strong> A shoe releases for $160. After a sellout, buyers pay $210. More pairs then arrive and recent sales fall to $175. The sneaker was not automatically a good investment just because it sold out.</p></div>
+      <h3>Learn the common conditions</h3><ul><li><strong>Deadstock (DS):</strong> usually means unworn/new; check each marketplace's rules.</li><li><strong>Used:</strong> a pair that has been worn. Condition and photos matter a lot.</li><li><strong>New with defects:</strong> never describe damaged shoes as perfect. Be specific.</li></ul>
+      <h3>One simple rule</h3><p>Don't buy a shoe just because people online call it a “must-cop.” Research the actual market and know your exit plan before spending money.</p>`, sideTitle:'Try this', side:'Pick a sneaker you already own or know. Find its original retail price and several recent sold prices in the same size and condition. Write down why the two prices might be different.'},
+    {no:'02', title:'Finding a fair price', short:'Use sold listings, compare conditions, and stop guessing.', main:`
+      <h3>Look at sold prices, not just listings</h3><p>An <strong>asking price</strong> is what a seller hopes to get. A <strong>sold price</strong> is evidence that someone actually paid. One unusually high sale can mislead you, so compare several recent sales.</p>
+      <h3>Make an apples-to-apples comparison</h3><ol><li>Search the <strong>exact model and colorway</strong>.</li><li>Match the <strong>size</strong>—different sizes can sell for different amounts.</li><li>Match the <strong>condition</strong> (new vs. used, damage, original box).</li><li>Check the <strong>date</strong>. Six-month-old sales may no longer represent the market.</li><li>Use multiple sold prices, not the highest number you can find.</li></ol>
+      <div class="mini-example"><div class="symbol">$</div><p><strong>Sample:</strong> Five recent sales are $178, $183, $186, $192, and $205. The middle value (median) is <strong>$186</strong>. A current listing at $280 does not make the shoe worth $280.</p></div>
+      <h3>Always include the full cost</h3><p>Buying for $150 and selling for $200 does <strong>not</strong> mean $50 profit. Marketplace fees, payment processing, sales tax you paid, shipping, packing supplies, and possible returns matter. Open the Profit Lab to test this.</p>
+      <h3>Price for the condition you have</h3><p>Yellowed soles, creases, missing accessories, stains, and replacement boxes can affect value. Describe what you can verify, and price accordingly.</p>`, sideTitle:'Your pricing assignment', side:'Choose one sneaker and record 5 recent, comparable sold prices. Find the median, then enter realistic buying and selling costs in the Profit Lab. Would you still buy it?'},
+    {no:'03', title:'Authenticity & safety', short:'Identify warning signs and understand how scams happen.', main:`
+      <h3>No shortcut proves authenticity</h3><p>Legitimate sneakers can have small factory differences. Counterfeits can copy boxes, labels, and receipts. Compare several details, and when you're unsure, use a reputable authentication service or skip the deal. <strong>A matching SKU or receipt alone is not proof.</strong></p>
+      <h3>What to inspect</h3><ul><li><strong>Model/SKU:</strong> compare the size tag and box label with reliable references for the exact release.</li><li><strong>Construction:</strong> inspect stitching, panel shapes, materials, and placement against verified examples.</li><li><strong>Condition:</strong> ask for clear photos of the toe, heels, outsoles, tags, and all flaws.</li><li><strong>Seller history:</strong> read recent feedback and verify the transaction method.</li></ul>
+      <h3>What scammers may do</h3><p>They may copy photos from real listings, fake payment confirmations, rush you, ask you to go off-platform, or send suspicious links to “verify” your account. Check your payment status inside the actual service—not from a screenshot or email alone.</p>
+      <div class="mini-example"><div class="symbol">!</div><p><strong>Red flag:</strong> “I'm selling way below market, but you have to pay right now using friends and family.” The discount is not worth losing payment protection.</p></div>
+      <h3>Protect your account and your buyers</h3><p>Use unique passwords, enable two-factor authentication, follow marketplace rules, keep proof of shipment, and avoid publishing private information. If you're under the required account age, use a parent or guardian and follow the platform's terms.</p>`, sideTitle:'Your safety assignment', side:'Open Stay Safe, review the eight-step pre-deal checklist, then respond to the sample scam message. Explain which red flags made you decide.'},
+    {no:'04', title:'Selling the right way', short:'Create honest listings, ship correctly, and build trust.', main:`
+      <h3>Make a listing people can trust</h3><p>Use your own clear photos with good lighting. Include the exact name, size, condition, and any flaws. Show both shoes, labels, bottoms, and accessories. Do not reuse misleading images or call worn shoes “new.”</p>
+      <h3>Set a price with a plan</h3><p>Check the market before listing. Decide what minimum price covers your costs. Account for possible offers and fees, and be ready to keep the pair if a sale would lose money. Sometimes the best decision is not to buy or sell.</p>
+      <h3>When a pair sells</h3><ol><li>Confirm the transaction <strong>inside the selling platform</strong>.</li><li>Follow the platform's instructions for packaging and shipping.</li><li>Protect the shoebox using an outer shipping box when required.</li><li>Keep the receipt and tracking information.</li><li>Handle questions and problems calmly and honestly.</li></ol>
+      <h3>Reputation is part of the business</h3><p>Accurate descriptions, reliable shipping, and respectful communication help people trust you. A quick profit from misleading a buyer is not worth damaging that trust.</p>
+      <div class="mini-example"><div class="symbol">✓</div><p><strong>Good listing:</strong> “Size 10, worn 4 times, light creasing on the toe, original box included. See photos for condition.” Clear information beats empty hype.</p></div>`, sideTitle:'Your selling assignment', side:'Draft a listing for a sneaker you own (you do not have to post it). Include a title, three honest condition notes, a reasonable asking price, and a packing plan.'}
+  ];
+  const glossary = [
+    ['Retail','The original price charged by a brand or store.'],['Resale','Selling a product again after the original purchase.'],['Deadstock (DS)','A term commonly used for unworn/new sneakers; requirements vary by platform.'],['Colorway','The specific combination of colors on a shoe.'],['SKU / Style code','A product identifier. Useful for research, but a match does not prove authenticity.'],['Comps','Comparable recent sales used to estimate market price.'],['Sold listing','A listing that completed a sale, giving evidence of a real transaction.'],['Asking price','What a seller is requesting; not proof of market value.'],['Median','The middle value when a group of numbers is put in order.'],['Margin','Profit divided by selling price, expressed as a percentage.'],['ROI','Return on investment; here, profit divided by money spent on the item and fixed costs.'],['Liquidity','How easily you can sell something near a fair market price.'],['Restock','When more inventory of a product becomes available.'],['Authentication','A process to assess whether a pair is genuine, often using several checks.'],['Platform fee','Money a marketplace charges for completing a sale.'],['Chargeback','A card-payment dispute that can reverse a payment under applicable rules.'],['Net profit','Money left after subtracting all included expenses from revenue.'],['Break-even','The price where money in equals money out, before any profit.']
+  ];
+  const checklistItems = [
+    'I checked recent sold prices for the exact model and size.',
+    'I checked the pair’s condition with clear, original photos.',
+    'I compared multiple authenticity details—not just one label.',
+    'I reviewed seller feedback and the account history.',
+    'I am using a payment method with appropriate protections.',
+    'I checked the platform’s fees, shipping, and return rules.',
+    'I am not being rushed to pay or pushed off-platform.',
+    'I am comfortable walking away if something does not add up.'
+  ];
+  const questions = [
+    {q:'Which is usually better evidence of a sneaker’s current market price?',a:['The most expensive active listing','Several recent sales of comparable pairs','A celebrity saying the shoe is popular','A seller’s claimed future value'],right:1,why:'Completed sales show what buyers actually paid. Match size, condition, and recency.'},
+    {q:'You bought a pair for $150 and sold it for $200. Is your profit automatically $50?',a:['Yes, every time','No—subtract selling fees, shipping, tax paid, and other costs','Yes, if the pair is limited','No—the profit must be exactly $0'],right:1,why:'Revenue minus purchase cost is not the full profit calculation. Other expenses matter.'},
+    {q:'What does “deadstock” usually describe?',a:['A damaged pair','A pair whose value is falling','An unworn/new pair, subject to platform definitions','A shoe with no box'],right:2,why:'Deadstock commonly means unworn/new, but you must follow each marketplace’s condition rules.'},
+    {q:'A seller offers a big discount only if you pay off-platform without buyer protection. Best move?',a:['Pay before someone else does','Send half the money first','Use protected payment according to the rules or walk away','Share your account password as proof'],right:2,why:'Pressure and requests to abandon protection are major warning signs.'},
+    {q:'A sneaker’s size tag and box label have the matching SKU. What can you conclude?',a:['The sneaker is definitely authentic','The sneaker is definitely fake','The SKU match is one clue, not proof by itself','It is worth more than retail'],right:2,why:'Counterfeit products can copy labels and receipts; authentication requires multiple checks.'},
+    {q:'Why should you compare the same size and condition when researching resale prices?',a:['Those details can change what buyers pay','They never affect price','They make marketplace fees disappear','You can ignore the date'],right:0,why:'Sizes and condition can have different demand and prices, even for the same model.'},
+    {q:'What is the median of these sold prices: $170, $180, $195, $200, $260?',a:['$260','$201','$195','$170'],right:2,why:'The values are already in order. The middle (third) number is $195.'},
+    {q:'Which listing description builds the most trust?',a:['“100% perfect, don’t ask questions”','“Rare grail, buy now”','“Size 10, light creasing, original box, see clear photos”','“Condition doesn’t matter”'],right:2,why:'Specific, honest descriptions and real photos help buyers make informed decisions.'}
+  ];
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => [...document.querySelectorAll(sel)];
+  const escapeText = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const readSave = (key, fallback) => {try {const v=localStorage.getItem(key);return v?JSON.parse(v):fallback;}catch(e){return fallback;}};
+  const save = (key, value) => {try {localStorage.setItem(key,JSON.stringify(value));}catch(e){}};
+  let toastTimer;
+  function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3000);}
+  const lessonTile = (l) => `<button class="lesson-tile" data-lesson="${l.no}"><span class="num">LESSON ${l.no}</span><h3>${l.title}</h3><p>${l.short}</p><span class="step">READ THE LESSON →</span></button>`;
+  $('#home-lesson-tiles').innerHTML=lessons.map(lessonTile).join('');
+  $('#lesson-tiles').innerHTML=lessons.map(lessonTile).join('');
+  $('#lesson-details').innerHTML=lessons.map(l=>`<article class="lesson-detail" id="lesson-${l.no}" hidden><div class="lesson-detail-header"><div><div class="kicker">LESSON ${l.no} OF 04</div><h2>${l.title}</h2></div><button class="icon-close" data-close-lesson title="Close lesson" aria-label="Close lesson">×</button></div><div class="lesson-content"><div class="lesson-copy">${l.main}<div style="margin-top:30px;display:flex;gap:9px;flex-wrap:wrap"><button class="btn btn-dark" data-go="${l.no==='02'?'calculator':l.no==='03'?'safety':l.no==='04'?'quiz':'learn'}" ${l.no==='01'?'data-next="02"':''}>${l.no==='01'?'NEXT: FINDING A FAIR PRICE ↗':l.no==='02'?'TRY THE PROFIT LAB ↗':l.no==='03'?'OPEN SAFETY CHECK ↗':'TEST WHAT YOU LEARNED ↗'}</button></div></div><aside class="sidebar-note"><div class="label">Your practice challenge</div><h3>${l.sideTitle}</h3><p>${l.side}</p><div style="font-size:12px;color:#496e91;border-top:1px solid #c9ddeb;padding-top:13px">No purchase is needed to complete any exercise.</div></aside></div></article>`).join('');
+  function go(page){
+    const allowed=['home','learn','calculator','safety','glossary','quiz'];
+    if(!allowed.includes(page))page='home';
+    $$('.view').forEach(v=>v.hidden=v.dataset.view!==page);
+    $$('.nav button').forEach(b=>{if(b.dataset.go===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+    history.replaceState(null,'','#'+page);
+    window.scrollTo({top:0,behavior:'instant'});
+    document.title=(page==='home'?'RESELL LAB':page.toUpperCase()+' — RESELL LAB')+' · Sneaker Education';
+  }
+  function openLesson(n){go('learn');$$('.lesson-detail').forEach(e=>e.hidden=true);const target=$('#lesson-'+n);if(target){target.hidden=false;setTimeout(()=>target.scrollIntoView({behavior:'smooth',block:'start'}),25);}}
+  document.addEventListener('click',e=>{
+    const tile=e.target.closest('[data-lesson]');if(tile){openLesson(tile.dataset.lesson);return;}
+    const close=e.target.closest('[data-close-lesson]');if(close){close.closest('.lesson-detail').hidden=true;return;}
+    const nav=e.target.closest('[data-go]');if(nav){e.preventDefault();if(nav.dataset.next){openLesson(nav.dataset.next);}else{go(nav.dataset.go);}return;}
+  });
+  const defaults={buy:150,sell:240,tax:10,fee:12,processing:3,ship:12,supply:3,extra:0,desired:30};
+  const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+  const pct=n=>(Number.isFinite(n)?n:0).toFixed(1)+'%';
+  function updateCalc(){
+    const vals={};Object.keys(defaults).forEach(k=>vals[k]=Number($('#'+k).value));
+    const invalid=Object.entries(vals).find(([k,v])=>!Number.isFinite(v)||v<0);
+    const rate=(vals.fee+vals.processing)/100;
+    const err=$('#calc-error');
+    if(invalid||rate>=1||vals.fee>100||vals.processing>100){err.textContent=invalid?'Enter a number of 0 or more in every field.':'Combined percentage fees must be below 100%.';err.classList.add('show');return;}
+    err.classList.remove('show');
+    const fixed=vals.buy+vals.tax+vals.ship+vals.supply+vals.extra,fees=vals.sell*rate,profit=vals.sell-fixed-fees;
+    const breakeven=fixed/(1-rate),target=(fixed+vals.desired)/(1-rate);
+    const roi=fixed>0?profit/fixed*100:0,margin=vals.sell>0?profit/vals.sell*100:0;
+    $('#profit-out').textContent=money(profit);$('#profit-out').classList.toggle('negative',profit<0);
+    $('#break-out').textContent=money(breakeven);$('#roi-out').textContent=fixed===0?'N/A':pct(roi);
+    $('#margin-out').textContent=vals.sell===0?'N/A':pct(margin);$('#target-out').textContent=money(target);
+    $('#sale-out').textContent=money(vals.sell);$('#cost-out').textContent=money(fixed);$('#fees-out').textContent=money(fees);$('#net-out').textContent=money(profit);
+    const divisor=Math.max(vals.sell,fixed+fees,1);
+    $('#bar-cost').style.width=(100*fixed/divisor)+'%';$('#bar-fee').style.width=(100*fees/divisor)+'%';$('#bar-profit').style.width=(100*Math.max(0,profit)/divisor)+'%';
+    save('resell-calculator',vals);
+    return {vals,fixed,fees,profit,breakeven,target,roi,margin};
+  }
+  const calcSaved=readSave('resell-calculator',defaults);
+  Object.keys(defaults).forEach(k=>{$('#'+k).value=Number.isFinite(Number(calcSaved[k]))?calcSaved[k]:defaults[k];$('#'+k).addEventListener('input',updateCalc);});
+  $('#reset-calc').addEventListener('click',()=>{Object.keys(defaults).forEach(k=>$('#'+k).value=defaults[k]);updateCalc();toast('Example numbers restored.');});
+  $('#share-calc').addEventListener('click',async()=>{
+    const r=updateCalc();if(!r)return;
+    const txt=`RESELL LAB — Profit Estimate\nBuy price: ${money(r.vals.buy)}\nSale price: ${money(r.vals.sell)}\nOther fixed costs: ${money(r.fixed-r.vals.buy)}\nPercentage fees: ${money(r.fees)}\nEstimated net profit: ${money(r.profit)}\nBreak-even sale: ${money(r.breakeven)}\nIllustrative estimate; confirm actual fees.`;
+    try{await navigator.clipboard.writeText(txt);toast('Breakdown copied.');}catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Breakdown copied.');}catch(e2){toast('Clipboard unavailable.');}ta.remove();}
+  });
+  updateCalc();
+  ['ask','sold'].forEach(id=>$('#comp-'+id).addEventListener('click',()=>{$('#comp-answer').classList.add('show');$('#comp-answer').textContent=id==='sold'?'Correct. The median of five real sales is $186, a more grounded starting point. Still account for size, condition, fees, and market changes.':'Not quite. An asking price is only what someone hopes to receive. Start with recent comparable completed sales; the median here is $186.';}));
+  const completedCheck=readSave('resell-checks',[]);
+  $('#checklist').innerHTML=checklistItems.map((text,i)=>`<label class="check-item"><input type="checkbox" data-check="${i}" ${completedCheck.includes(i)?'checked':''}><span>${escapeText(text)}</span></label>`).join('');
+  function updateChecklist(){const checked=$$('[data-check]:checked').map(el=>Number(el.dataset.check));$$('.check-item').forEach(el=>el.classList.toggle('done',el.querySelector('input').checked));$('#check-count').textContent=checked.length+' / '+checklistItems.length+' reviewed';$('#check-meter').style.width=(100*checked.length/checklistItems.length)+'%';save('resell-checks',checked);}
+  $('#checklist').addEventListener('change',updateChecklist);$('#clear-check').addEventListener('click',()=>{$$('[data-check]').forEach(el=>el.checked=false);updateChecklist();});updateChecklist();
+  $$('.scam-choice').forEach(el=>el.addEventListener('click',()=>{const ok=el.dataset.answer==='good';$$('.scam-choice').forEach(b=>{b.classList.remove('correct','wrong');b.classList.add(b.dataset.answer==='good'?'correct':'wrong');});$('#scam-feedback').textContent=ok?'Good call. That message combines pressure, an unusual discount, and an unprotected payment request. Keep the transaction within the service rules or walk away.':'Risky choice. This message combines an unusually cheap offer, urgency, and an unprotected payment request. Don’t let fear of missing out override basic safety.';$('#scam-feedback').classList.add('show');}));
+  $('#glossary-grid').innerHTML=glossary.map(([t,d])=>`<article class="term" data-term="${escapeText((t+' '+d).toLowerCase())}"><h3>${escapeText(t)}</h3><p>${escapeText(d)}</p></article>`).join('');
+  $('#term-search').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let visible=0;$$('.term').forEach(el=>{const show=el.dataset.term.includes(q);el.hidden=!show;if(show)visible++;});$('#no-terms').hidden=visible>0;});
+  let quizIndex=0,chosen=Array(questions.length).fill(null);
+  function renderQuiz(){
+    const holder=$('#quiz-card');
+    $('#quiz-dots').innerHTML=questions.map((q,i)=>`<span class="quiz-dot ${chosen[i]===null?(i===quizIndex?'current':''):(chosen[i]===q.right?'right':'wrong')}" title="Question ${i+1}"></span>`).join('');
+    $('#quiz-side-score').textContent=chosen.filter(v=>v!==null).length+' of 8 answered';
+    if(quizIndex>=questions.length){
+      const score=chosen.filter((a,i)=>a===questions[i].right).length;
+      holder.innerHTML=`<div class="quiz-finish"><div class="kicker">QUIZ COMPLETE</div><h2>You scored</h2><div class="score">${score}/8</div><p>${score===8?'Clean sweep. You understand the basics of safer, smarter reselling.':score>=6?'Solid work. Review the explanations for the questions you missed.':'Good start. Go back through the guide and try again after reviewing pricing and safety.'}</p><button class="btn btn-dark" id="restart-quiz">TAKE IT AGAIN ↺</button><button class="btn btn-muted" data-go="learn" style="margin-left:8px">REVIEW LESSONS ↗</button></div>`;
+      $('#restart-quiz').addEventListener('click',()=>{quizIndex=0;chosen=Array(questions.length).fill(null);renderQuiz();});return;
+    }
+    const q=questions[quizIndex],answered=chosen[quizIndex]!==null;
+    holder.innerHTML=`<div class="quiz-count">QUESTION ${String(quizIndex+1).padStart(2,'0')} / 08</div><div class="question">${escapeText(q.q)}</div><div class="quiz-options">${q.a.map((a,i)=>`<button data-opt="${i}" ${answered?'disabled':''} class="${answered&&i===q.right?'selected-right':''} ${answered&&i===chosen[quizIndex]&&i!==q.right?'selected-wrong':''}"><span class="letter">${'ABCD'[i]}</span><span>${escapeText(a)}</span></button>`).join('')}</div><div class="quiz-explain ${answered?'show':''}" role="status"><strong>${answered?(chosen[quizIndex]===q.right?'✓ Correct.':'Not quite.'):''}</strong> ${answered?escapeText(q.why):''}</div><div class="quiz-actions"><span style="font-size:12px;color:#5f738a">${answered?'Read the explanation, then continue.':'Choose one answer to continue.'}</span><button class="btn btn-dark" id="next-quiz" ${answered?'':'disabled'}>${quizIndex===questions.length-1?'SEE MY SCORE ↗':'NEXT QUESTION →'}</button></div>`;
+    $$('[data-opt]').forEach(el=>el.addEventListener('click',()=>{if(chosen[quizIndex]!==null)return;chosen[quizIndex]=Number(el.dataset.opt);renderQuiz();}));
+    $('#next-quiz').addEventListener('click',()=>{quizIndex++;renderQuiz();});
+  }
+  renderQuiz();
+  const initial=location.hash.replace('#','');go(['home','learn','calculator','safety','glossary','quiz'].includes(initial)?initial:'home');
+  window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==$('.view:not([hidden])')?.dataset.view)go(h);});
+})();
+</script>
+</body>
 </html>
